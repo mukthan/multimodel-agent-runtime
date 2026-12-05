@@ -1,0 +1,470 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: minikube-open-models
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fleet-config
+  namespace: minikube-open-models
+data:
+  fleet.yaml: "api_version: runtime.multimodel.dev/v1alpha1\nkind: FleetConfig\nfleet:\n\
+    \  name: minikube-cpu-small-fleet\n  namespace: minikube-open-models\n  node_pools:\
+    \ {}\n  routing:\n    default_skill: general_chat\n    weights:\n      specialization:\
+    \ 0.42\n      capability: 0.22\n      latency: 0.15\n      context: 0.08\n   \
+    \   efficiency: 0.1\n      health: 0.03\n  runtime:\n    enabled: true\n    deployment_name:\
+    \ router-runtime\n    service_name: router-runtime\n    container_image: multimodel-agent-runtime:local\n\
+    \    replicas: 1\n    port: 9000\n    config_mount_path: /app/config\n    resources:\n\
+    \      requests:\n        cpu: 100m\n        memory: 192Mi\n      limits:\n  \
+    \      cpu: 500m\n        memory: 512Mi\nmodels:\n- id: qwen-general-cpu\n  display_name:\
+    \ Qwen3 0.6B GGUF\n  description: Small CPU-first generalist for chat, summaries,\
+    \ and routing fallback.\n  backend: llama_cpp\n  mode: chat\n  enabled: true\n\
+    \  container_image: ghcr.io/ggml-org/llama.cpp:server\n  command: []\n  args:\
+    \ []\n  env: {}\n  capabilities:\n  - json\n  - summarize\n  - chat\n  skills:\n\
+    \  - general_chat\n  context_tokens: 8192\n  max_output_tokens: 768\n  estimated_latency_ms_per_1k:\
+    \ 650.0\n  estimated_memory_gb: 1.4\n  quantization: q4_k_m\n  routing_priority:\
+    \ 0\n  service_port: 8080\n  service:\n    chat_path: /v1/chat/completions\n \
+    \   embeddings_path: /v1/embeddings\n    rerank_path: /rerank\n    classification_path:\
+    \ /predict\n    health_path: /health\n  resources:\n    requests:\n      cpu:\
+    \ '1'\n      memory: 1536Mi\n    limits:\n      cpu: '2'\n      memory: 2560Mi\n\
+    \  mounts:\n  - name: model-store\n    mount_path: /models\n    host_path: /var/lib/minikube-models\n\
+    \    empty_dir: false\n    read_only: false\n  labels: {}\n  annotations: {}\n\
+    \  extended_resources: {}\n  artifact_uri: /models/qwen3-0.6b-q4_k_m.gguf\n- id:\
+    \ qwen-coder-cpu\n  display_name: Qwen2.5-Coder 1.5B Instruct GGUF\n  description:\
+    \ CPU-sized code specialist for patching, review, and tool-aware answers.\n  backend:\
+    \ llama_cpp\n  mode: chat\n  enabled: true\n  container_image: ghcr.io/ggml-org/llama.cpp:server\n\
+    \  command: []\n  args: []\n  env: {}\n  capabilities:\n  - json\n  - chat\n \
+    \ - code\n  skills:\n  - code_generation\n  context_tokens: 16384\n  max_output_tokens:\
+    \ 1024\n  estimated_latency_ms_per_1k: 900.0\n  estimated_memory_gb: 3.2\n  quantization:\
+    \ q4_k_m\n  routing_priority: 0\n  service_port: 8080\n  service:\n    chat_path:\
+    \ /v1/chat/completions\n    embeddings_path: /v1/embeddings\n    rerank_path:\
+    \ /rerank\n    classification_path: /predict\n    health_path: /health\n  resources:\n\
+    \    requests:\n      cpu: '2'\n      memory: 3Gi\n    limits:\n      cpu: '4'\n\
+    \      memory: 5Gi\n  mounts:\n  - name: model-store\n    mount_path: /models\n\
+    \    host_path: /var/lib/minikube-models\n    empty_dir: false\n    read_only:\
+    \ false\n  labels: {}\n  annotations: {}\n  extended_resources: {}\n  artifact_uri:\
+    \ /models/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf\n- id: qwen-math-cpu\n  display_name:\
+    \ Qwen2.5-Math 1.5B Instruct GGUF\n  description: CPU-sized math expert for equations,\
+    \ analytics, and numeric reasoning.\n  backend: llama_cpp\n  mode: chat\n  enabled:\
+    \ true\n  container_image: ghcr.io/ggml-org/llama.cpp:server\n  command: []\n\
+    \  args: []\n  env: {}\n  capabilities:\n  - json\n  - reasoning\n  - chat\n \
+    \ - math\n  skills:\n  - math_solver\n  context_tokens: 16384\n  max_output_tokens:\
+    \ 1024\n  estimated_latency_ms_per_1k: 960.0\n  estimated_memory_gb: 3.2\n  quantization:\
+    \ q4_k_m\n  routing_priority: 0\n  service_port: 8080\n  service:\n    chat_path:\
+    \ /v1/chat/completions\n    embeddings_path: /v1/embeddings\n    rerank_path:\
+    \ /rerank\n    classification_path: /predict\n    health_path: /health\n  resources:\n\
+    \    requests:\n      cpu: '2'\n      memory: 3Gi\n    limits:\n      cpu: '4'\n\
+    \      memory: 5Gi\n  mounts:\n  - name: model-store\n    mount_path: /models\n\
+    \    host_path: /var/lib/minikube-models\n    empty_dir: false\n    read_only:\
+    \ false\n  labels: {}\n  annotations: {}\n  extended_resources: {}\n  artifact_uri:\
+    \ /models/qwen2.5-math-1.5b-instruct-q4_k_m.gguf\n- id: bge-small-cpu\n  display_name:\
+    \ BGE Small EN v1.5\n  description: Small English-only embedder for CPU retrieval\
+    \ pipelines.\n  backend: tei\n  mode: embedding\n  enabled: true\n  container_image:\
+    \ ghcr.io/huggingface/text-embeddings-inference:cpu-1.9\n  command: []\n  args:\
+    \ []\n  env: {}\n  capabilities:\n  - retrieval\n  - embedding\n  skills:\n  -\
+    \ retrieval\n  context_tokens: 512\n  max_output_tokens: 0\n  estimated_latency_ms_per_1k:\
+    \ 100.0\n  estimated_memory_gb: 0.7\n  routing_priority: 0\n  service_port: 80\n\
+    \  service:\n    chat_path: /v1/chat/completions\n    embeddings_path: /v1/embeddings\n\
+    \    rerank_path: /rerank\n    classification_path: /predict\n    health_path:\
+    \ /health\n  resources:\n    requests:\n      cpu: 500m\n      memory: 768Mi\n\
+    \    limits:\n      cpu: '1'\n      memory: 1536Mi\n  mounts:\n  - name: hf-cache\n\
+    \    mount_path: /data\n    host_path: /var/lib/minikube-hf-cache\n    empty_dir:\
+    \ false\n    read_only: false\n  labels: {}\n  annotations: {}\n  extended_resources:\
+    \ {}\n  model_id: BAAI/bge-small-en-v1.5\nskills:\n- id: general_chat\n  description:\
+    \ General assistance, summarization, triage, and structured answers.\n  task_types:\n\
+    \  - chat\n  required_capabilities:\n  - chat\n  preferred_models:\n  - qwen-general-cpu\n\
+    \  keywords:\n  - summarize\n  - explain\n  - plan\n  - rewrite\n  - ticket\n\
+    \  - incident\n  - outline\n  latency_slo_ms: 2200\n  default_max_output_tokens:\
+    \ 512\n  min_context_tokens: 2048\n  default: true\n- id: code_generation\n  description:\
+    \ Code writing, debugging, review, and patch generation.\n  task_types:\n  - chat\n\
+    \  required_capabilities:\n  - chat\n  - code\n  preferred_models:\n  - qwen-coder-cpu\n\
+    \  keywords:\n  - python\n  - bug\n  - refactor\n  - stack trace\n  - sql\n  -\
+    \ endpoint\n  - unit test\n  - api\n  latency_slo_ms: 3200\n  default_max_output_tokens:\
+    \ 900\n  min_context_tokens: 4096\n  default: false\n- id: math_solver\n  description:\
+    \ Math, analytics, formulas, and symbolic reasoning.\n  task_types:\n  - chat\n\
+    \  required_capabilities:\n  - chat\n  - math\n  preferred_models:\n  - qwen-math-cpu\n\
+    \  keywords:\n  - equation\n  - solve\n  - derivative\n  - matrix\n  - proof\n\
+    \  - optimize\n  - regression\n  latency_slo_ms: 3500\n  default_max_output_tokens:\
+    \ 900\n  min_context_tokens: 4096\n  default: false\n- id: retrieval\n  description:\
+    \ CPU-friendly embeddings for semantic search and agent memory.\n  task_types:\n\
+    \  - embedding\n  required_capabilities:\n  - retrieval\n  - embedding\n  preferred_models:\n\
+    \  - bge-small-cpu\n  keywords:\n  - embedding\n  - vector\n  - semantic\n  -\
+    \ recall\n  - retrieve\n  - search\n  latency_slo_ms: 700\n  default_max_output_tokens:\
+    \ 0\n  min_context_tokens: 256\n  default: false\n"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: router-runtime
+  namespace: minikube-open-models
+  labels:
+    app.kubernetes.io/name: router-runtime
+    app.kubernetes.io/component: router-runtime
+    app.kubernetes.io/part-of: minikube-cpu-small-fleet
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: router-runtime
+  template:
+    metadata:
+      labels:
+        app: router-runtime
+        app.kubernetes.io/name: router-runtime
+        app.kubernetes.io/component: router-runtime
+        app.kubernetes.io/part-of: minikube-cpu-small-fleet
+    spec:
+      containers:
+      - name: router-runtime
+        image: multimodel-agent-runtime:local
+        args:
+        - serve
+        - --config
+        - /app/config/fleet.yaml
+        - --host
+        - 0.0.0.0
+        - --port
+        - '9000'
+        ports:
+        - containerPort: 9000
+        resources:
+          requests:
+            cpu: 100m
+            memory: 192Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+        volumeMounts:
+        - name: fleet-config
+          mountPath: /app/config
+          readOnly: true
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: 9000
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: 9000
+      volumes:
+      - name: fleet-config
+        configMap:
+          name: fleet-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: router-runtime
+  namespace: minikube-open-models
+spec:
+  type: ClusterIP
+  selector:
+    app: router-runtime
+  ports:
+  - port: 9000
+    targetPort: 9000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: qwen-general-cpu
+  namespace: minikube-open-models
+  labels:
+    app.kubernetes.io/name: qwen-general-cpu
+    app.kubernetes.io/component: expert-model
+    app.kubernetes.io/part-of: minikube-cpu-small-fleet
+  annotations: {}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: qwen-general-cpu
+  template:
+    metadata:
+      labels:
+        app: qwen-general-cpu
+        app.kubernetes.io/name: qwen-general-cpu
+        app.kubernetes.io/component: expert-model
+        app.kubernetes.io/part-of: minikube-cpu-small-fleet
+    spec:
+      containers:
+      - name: qwen-general-cpu
+        image: ghcr.io/ggml-org/llama.cpp:server
+        ports:
+        - containerPort: 8080
+        resources:
+          requests:
+            cpu: '1'
+            memory: 1536Mi
+          limits:
+            cpu: '2'
+            memory: 2560Mi
+        env: []
+        args:
+        - -m
+        - /models/qwen3-0.6b-q4_k_m.gguf
+        - --host
+        - 0.0.0.0
+        - --port
+        - '8080'
+        - -c
+        - '8192'
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+        volumeMounts:
+        - name: model-store
+          mountPath: /models
+          readOnly: false
+      volumes:
+      - name: model-store
+        hostPath:
+          path: /var/lib/minikube-models
+          type: DirectoryOrCreate
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: qwen-general-cpu
+  namespace: minikube-open-models
+spec:
+  type: ClusterIP
+  selector:
+    app: qwen-general-cpu
+  ports:
+  - name: chat
+    port: 8080
+    targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: qwen-coder-cpu
+  namespace: minikube-open-models
+  labels:
+    app.kubernetes.io/name: qwen-coder-cpu
+    app.kubernetes.io/component: expert-model
+    app.kubernetes.io/part-of: minikube-cpu-small-fleet
+  annotations: {}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: qwen-coder-cpu
+  template:
+    metadata:
+      labels:
+        app: qwen-coder-cpu
+        app.kubernetes.io/name: qwen-coder-cpu
+        app.kubernetes.io/component: expert-model
+        app.kubernetes.io/part-of: minikube-cpu-small-fleet
+    spec:
+      containers:
+      - name: qwen-coder-cpu
+        image: ghcr.io/ggml-org/llama.cpp:server
+        ports:
+        - containerPort: 8080
+        resources:
+          requests:
+            cpu: '2'
+            memory: 3Gi
+          limits:
+            cpu: '4'
+            memory: 5Gi
+        env: []
+        args:
+        - -m
+        - /models/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf
+        - --host
+        - 0.0.0.0
+        - --port
+        - '8080'
+        - -c
+        - '16384'
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+        volumeMounts:
+        - name: model-store
+          mountPath: /models
+          readOnly: false
+      volumes:
+      - name: model-store
+        hostPath:
+          path: /var/lib/minikube-models
+          type: DirectoryOrCreate
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: qwen-coder-cpu
+  namespace: minikube-open-models
+spec:
+  type: ClusterIP
+  selector:
+    app: qwen-coder-cpu
+  ports:
+  - name: chat
+    port: 8080
+    targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: qwen-math-cpu
+  namespace: minikube-open-models
+  labels:
+    app.kubernetes.io/name: qwen-math-cpu
+    app.kubernetes.io/component: expert-model
+    app.kubernetes.io/part-of: minikube-cpu-small-fleet
+  annotations: {}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: qwen-math-cpu
+  template:
+    metadata:
+      labels:
+        app: qwen-math-cpu
+        app.kubernetes.io/name: qwen-math-cpu
+        app.kubernetes.io/component: expert-model
+        app.kubernetes.io/part-of: minikube-cpu-small-fleet
+    spec:
+      containers:
+      - name: qwen-math-cpu
+        image: ghcr.io/ggml-org/llama.cpp:server
+        ports:
+        - containerPort: 8080
+        resources:
+          requests:
+            cpu: '2'
+            memory: 3Gi
+          limits:
+            cpu: '4'
+            memory: 5Gi
+        env: []
+        args:
+        - -m
+        - /models/qwen2.5-math-1.5b-instruct-q4_k_m.gguf
+        - --host
+        - 0.0.0.0
+        - --port
+        - '8080'
+        - -c
+        - '16384'
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+        volumeMounts:
+        - name: model-store
+          mountPath: /models
+          readOnly: false
+      volumes:
+      - name: model-store
+        hostPath:
+          path: /var/lib/minikube-models
+          type: DirectoryOrCreate
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: qwen-math-cpu
+  namespace: minikube-open-models
+spec:
+  type: ClusterIP
+  selector:
+    app: qwen-math-cpu
+  ports:
+  - name: chat
+    port: 8080
+    targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bge-small-cpu
+  namespace: minikube-open-models
+  labels:
+    app.kubernetes.io/name: bge-small-cpu
+    app.kubernetes.io/component: expert-model
+    app.kubernetes.io/part-of: minikube-cpu-small-fleet
+  annotations: {}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: bge-small-cpu
+  template:
+    metadata:
+      labels:
+        app: bge-small-cpu
+        app.kubernetes.io/name: bge-small-cpu
+        app.kubernetes.io/component: expert-model
+        app.kubernetes.io/part-of: minikube-cpu-small-fleet
+    spec:
+      containers:
+      - name: bge-small-cpu
+        image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.9
+        ports:
+        - containerPort: 80
+        resources:
+          requests:
+            cpu: 500m
+            memory: 768Mi
+          limits:
+            cpu: '1'
+            memory: 1536Mi
+        env: []
+        args:
+        - --model-id
+        - BAAI/bge-small-en-v1.5
+        - --port
+        - '80'
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 80
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 80
+        volumeMounts:
+        - name: hf-cache
+          mountPath: /data
+          readOnly: false
+      volumes:
+      - name: hf-cache
+        hostPath:
+          path: /var/lib/minikube-hf-cache
+          type: DirectoryOrCreate
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: bge-small-cpu
+  namespace: minikube-open-models
+spec:
+  type: ClusterIP
+  selector:
+    app: bge-small-cpu
+  ports:
+  - name: embedding
+    port: 80
+    targetPort: 80

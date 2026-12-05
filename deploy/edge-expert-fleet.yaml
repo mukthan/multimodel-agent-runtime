@@ -1,0 +1,561 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: open-model-fleet
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fleet-config
+  namespace: open-model-fleet
+data:
+  fleet.yaml: "api_version: runtime.multimodel.dev/v1alpha1\nkind: FleetConfig\nfleet:\n\
+    \  name: edge-expert-fleet\n  namespace: open-model-fleet\n  node_pools:\n   \
+    \ cpu-edge:\n      selector:\n        node-role.kubernetes.io/edge: 'true'\n \
+    \     tolerations: []\n  routing:\n    default_skill: general_chat\n    weights:\n\
+    \      specialization: 0.4\n      capability: 0.22\n      latency: 0.16\n    \
+    \  context: 0.08\n      efficiency: 0.09\n      health: 0.05\n  runtime:\n   \
+    \ enabled: true\n    deployment_name: router-runtime\n    service_name: router-runtime\n\
+    \    container_image: multimodel-agent-runtime:local\n    replicas: 1\n    port:\
+    \ 9000\n    config_mount_path: /app/config\n    resources:\n      requests:\n\
+    \        cpu: 200m\n        memory: 256Mi\n      limits:\n        cpu: '1'\n \
+    \       memory: 512Mi\nmodels:\n- id: smollm-general\n  display_name: SmolLM2\
+    \ 1.7B Instruct\n  description: Cheap generalist for chat, summarization, and\
+    \ triage.\n  backend: llama_cpp\n  mode: chat\n  enabled: true\n  container_image:\
+    \ ghcr.io/ggml-org/llama.cpp:server\n  command: []\n  args: []\n  env: {}\n  capabilities:\n\
+    \  - classify\n  - chat\n  - json\n  - summarize\n  skills:\n  - general_chat\n\
+    \  context_tokens: 8192\n  max_output_tokens: 1024\n  estimated_latency_ms_per_1k:\
+    \ 850.0\n  estimated_memory_gb: 3.2\n  quantization: q4_k_m\n  routing_priority:\
+    \ 0\n  service_port: 8080\n  service:\n    chat_path: /v1/chat/completions\n \
+    \   embeddings_path: /v1/embeddings\n    rerank_path: /rerank\n    classification_path:\
+    \ /predict\n    health_path: /health\n  resources:\n    requests:\n      cpu:\
+    \ '2'\n      memory: 4Gi\n    limits:\n      cpu: '4'\n      memory: 8Gi\n  scaling:\n\
+    \    min_replicas: 1\n    max_replicas: 3\n    target_cpu_utilization_percentage:\
+    \ 70\n  node_pool: cpu-edge\n  mounts:\n  - name: model-cache\n    mount_path:\
+    \ /models\n    pvc_claim_name: model-cache\n    empty_dir: false\n    read_only:\
+    \ false\n  labels: {}\n  annotations: {}\n  extended_resources: {}\n  artifact_uri:\
+    \ /models/smollm2-1.7b-instruct-q4_k_m.gguf\n- id: qwen-coder\n  display_name:\
+    \ Qwen2.5-Coder 1.5B Instruct\n  description: Small code specialist for patching,\
+    \ review, and tool-oriented tasks.\n  backend: llama_cpp\n  mode: chat\n  enabled:\
+    \ true\n  container_image: ghcr.io/ggml-org/llama.cpp:server\n  command: []\n\
+    \  args: []\n  env: {}\n  capabilities:\n  - chat\n  - tool_use\n  - code\n  -\
+    \ json\n  skills:\n  - code_generation\n  context_tokens: 16384\n  max_output_tokens:\
+    \ 1536\n  estimated_latency_ms_per_1k: 950.0\n  estimated_memory_gb: 3.8\n  quantization:\
+    \ q4_k_m\n  routing_priority: 0\n  service_port: 8080\n  service:\n    chat_path:\
+    \ /v1/chat/completions\n    embeddings_path: /v1/embeddings\n    rerank_path:\
+    \ /rerank\n    classification_path: /predict\n    health_path: /health\n  resources:\n\
+    \    requests:\n      cpu: '2'\n      memory: 5Gi\n    limits:\n      cpu: '6'\n\
+    \      memory: 10Gi\n  scaling:\n    min_replicas: 1\n    max_replicas: 2\n  \
+    \  target_cpu_utilization_percentage: 75\n  node_pool: cpu-edge\n  mounts:\n \
+    \ - name: model-cache\n    mount_path: /models\n    pvc_claim_name: model-cache\n\
+    \    empty_dir: false\n    read_only: false\n  labels: {}\n  annotations: {}\n\
+    \  extended_resources: {}\n  artifact_uri: /models/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf\n\
+    - id: qwen-math\n  display_name: Qwen2.5-Math 1.5B Instruct\n  description: Math-heavy\
+    \ specialist for numerical, symbolic, and analytic work.\n  backend: llama_cpp\n\
+    \  mode: chat\n  enabled: true\n  container_image: ghcr.io/ggml-org/llama.cpp:server\n\
+    \  command: []\n  args: []\n  env: {}\n  capabilities:\n  - math\n  - chat\n \
+    \ - reasoning\n  - json\n  skills:\n  - math_solver\n  context_tokens: 16384\n\
+    \  max_output_tokens: 1536\n  estimated_latency_ms_per_1k: 980.0\n  estimated_memory_gb:\
+    \ 3.8\n  quantization: q4_k_m\n  routing_priority: 0\n  service_port: 8080\n \
+    \ service:\n    chat_path: /v1/chat/completions\n    embeddings_path: /v1/embeddings\n\
+    \    rerank_path: /rerank\n    classification_path: /predict\n    health_path:\
+    \ /health\n  resources:\n    requests:\n      cpu: '2'\n      memory: 5Gi\n  \
+    \  limits:\n      cpu: '6'\n      memory: 10Gi\n  scaling:\n    min_replicas:\
+    \ 1\n    max_replicas: 2\n    target_cpu_utilization_percentage: 75\n  node_pool:\
+    \ cpu-edge\n  mounts:\n  - name: model-cache\n    mount_path: /models\n    pvc_claim_name:\
+    \ model-cache\n    empty_dir: false\n    read_only: false\n  labels: {}\n  annotations:\
+    \ {}\n  extended_resources: {}\n  artifact_uri: /models/qwen2.5-math-1.5b-instruct-q4_k_m.gguf\n\
+    - id: bge-embed\n  display_name: BGE Small EN v1.5\n  description: Dedicated embedding\
+    \ backend for retrieval and semantic routing.\n  backend: tei\n  mode: embedding\n\
+    \  enabled: true\n  container_image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.9\n\
+    \  command: []\n  args: []\n  env: {}\n  capabilities:\n  - embedding\n  - retrieval\n\
+    \  skills:\n  - retrieval\n  context_tokens: 512\n  max_output_tokens: 0\n  estimated_latency_ms_per_1k:\
+    \ 120.0\n  estimated_memory_gb: 1.5\n  routing_priority: 0\n  service_port: 80\n\
+    \  service:\n    chat_path: /v1/chat/completions\n    embeddings_path: /v1/embeddings\n\
+    \    rerank_path: /rerank\n    classification_path: /predict\n    health_path:\
+    \ /health\n  resources:\n    requests:\n      cpu: '1'\n      memory: 2Gi\n  \
+    \  limits:\n      cpu: '2'\n      memory: 4Gi\n  scaling:\n    min_replicas: 1\n\
+    \    max_replicas: 2\n    target_cpu_utilization_percentage: 70\n  node_pool:\
+    \ cpu-edge\n  mounts:\n  - name: hf-cache\n    mount_path: /data\n    pvc_claim_name:\
+    \ hf-cache\n    empty_dir: false\n    read_only: false\n  labels: {}\n  annotations:\
+    \ {}\n  extended_resources: {}\n  model_id: BAAI/bge-small-en-v1.5\nskills:\n\
+    - id: general_chat\n  description: General assistance, summarization, and triage.\n\
+    \  task_types:\n  - chat\n  required_capabilities:\n  - chat\n  preferred_models:\n\
+    \  - smollm-general\n  keywords:\n  - summarize\n  - explain\n  - triage\n  -\
+    \ rewrite\n  - outline\n  - ticket\n  - incident\n  latency_slo_ms: 2500\n  default_max_output_tokens:\
+    \ 512\n  min_context_tokens: 2048\n  default: true\n- id: code_generation\n  description:\
+    \ Code writing, debugging, and review.\n  task_types:\n  - chat\n  required_capabilities:\n\
+    \  - chat\n  - code\n  preferred_models:\n  - qwen-coder\n  keywords:\n  - python\n\
+    \  - refactor\n  - bug\n  - stack trace\n  - unit test\n  - endpoint\n  - sql\n\
+    \  - api\n  latency_slo_ms: 3500\n  default_max_output_tokens: 900\n  min_context_tokens:\
+    \ 4096\n  default: false\n- id: math_solver\n  description: Math, analytics, and\
+    \ structured reasoning.\n  task_types:\n  - chat\n  required_capabilities:\n \
+    \ - math\n  - chat\n  preferred_models:\n  - qwen-math\n  keywords:\n  - equation\n\
+    \  - solve\n  - matrix\n  - derivative\n  - integral\n  - regression\n  - proof\n\
+    \  latency_slo_ms: 4000\n  default_max_output_tokens: 900\n  min_context_tokens:\
+    \ 4096\n  default: false\n- id: retrieval\n  description: Embedding generation\
+    \ for semantic search and memory.\n  task_types:\n  - embedding\n  required_capabilities:\n\
+    \  - embedding\n  - retrieval\n  preferred_models:\n  - bge-embed\n  keywords:\n\
+    \  - embedding\n  - vector\n  - semantic search\n  - rerank\n  - nearest neighbor\n\
+    \  latency_slo_ms: 800\n  default_max_output_tokens: 0\n  min_context_tokens:\
+    \ 256\n  default: false\n"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: router-runtime
+  namespace: open-model-fleet
+  labels:
+    app.kubernetes.io/name: router-runtime
+    app.kubernetes.io/component: router-runtime
+    app.kubernetes.io/part-of: edge-expert-fleet
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: router-runtime
+  template:
+    metadata:
+      labels:
+        app: router-runtime
+        app.kubernetes.io/name: router-runtime
+        app.kubernetes.io/component: router-runtime
+        app.kubernetes.io/part-of: edge-expert-fleet
+    spec:
+      containers:
+      - name: router-runtime
+        image: multimodel-agent-runtime:local
+        args:
+        - serve
+        - --config
+        - /app/config/fleet.yaml
+        - --host
+        - 0.0.0.0
+        - --port
+        - '9000'
+        ports:
+        - containerPort: 9000
+        resources:
+          requests:
+            cpu: 200m
+            memory: 256Mi
+          limits:
+            cpu: '1'
+            memory: 512Mi
+        volumeMounts:
+        - name: fleet-config
+          mountPath: /app/config
+          readOnly: true
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: 9000
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: 9000
+      volumes:
+      - name: fleet-config
+        configMap:
+          name: fleet-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: router-runtime
+  namespace: open-model-fleet
+spec:
+  type: ClusterIP
+  selector:
+    app: router-runtime
+  ports:
+  - port: 9000
+    targetPort: 9000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: smollm-general
+  namespace: open-model-fleet
+  labels:
+    app.kubernetes.io/name: smollm-general
+    app.kubernetes.io/component: expert-model
+    app.kubernetes.io/part-of: edge-expert-fleet
+  annotations: {}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: smollm-general
+  template:
+    metadata:
+      labels:
+        app: smollm-general
+        app.kubernetes.io/name: smollm-general
+        app.kubernetes.io/component: expert-model
+        app.kubernetes.io/part-of: edge-expert-fleet
+    spec:
+      containers:
+      - name: smollm-general
+        image: ghcr.io/ggml-org/llama.cpp:server
+        ports:
+        - containerPort: 8080
+        resources:
+          requests:
+            cpu: '2'
+            memory: 4Gi
+          limits:
+            cpu: '4'
+            memory: 8Gi
+        env: []
+        args:
+        - -m
+        - /models/smollm2-1.7b-instruct-q4_k_m.gguf
+        - --host
+        - 0.0.0.0
+        - --port
+        - '8080'
+        - -c
+        - '8192'
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+        volumeMounts:
+        - name: model-cache
+          mountPath: /models
+          readOnly: false
+      volumes:
+      - name: model-cache
+        persistentVolumeClaim:
+          claimName: model-cache
+      nodeSelector:
+        node-role.kubernetes.io/edge: 'true'
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: smollm-general
+  namespace: open-model-fleet
+spec:
+  type: ClusterIP
+  selector:
+    app: smollm-general
+  ports:
+  - name: chat
+    port: 8080
+    targetPort: 8080
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: smollm-general
+  namespace: open-model-fleet
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: smollm-general
+  minReplicas: 1
+  maxReplicas: 3
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: qwen-coder
+  namespace: open-model-fleet
+  labels:
+    app.kubernetes.io/name: qwen-coder
+    app.kubernetes.io/component: expert-model
+    app.kubernetes.io/part-of: edge-expert-fleet
+  annotations: {}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: qwen-coder
+  template:
+    metadata:
+      labels:
+        app: qwen-coder
+        app.kubernetes.io/name: qwen-coder
+        app.kubernetes.io/component: expert-model
+        app.kubernetes.io/part-of: edge-expert-fleet
+    spec:
+      containers:
+      - name: qwen-coder
+        image: ghcr.io/ggml-org/llama.cpp:server
+        ports:
+        - containerPort: 8080
+        resources:
+          requests:
+            cpu: '2'
+            memory: 5Gi
+          limits:
+            cpu: '6'
+            memory: 10Gi
+        env: []
+        args:
+        - -m
+        - /models/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf
+        - --host
+        - 0.0.0.0
+        - --port
+        - '8080'
+        - -c
+        - '16384'
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+        volumeMounts:
+        - name: model-cache
+          mountPath: /models
+          readOnly: false
+      volumes:
+      - name: model-cache
+        persistentVolumeClaim:
+          claimName: model-cache
+      nodeSelector:
+        node-role.kubernetes.io/edge: 'true'
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: qwen-coder
+  namespace: open-model-fleet
+spec:
+  type: ClusterIP
+  selector:
+    app: qwen-coder
+  ports:
+  - name: chat
+    port: 8080
+    targetPort: 8080
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: qwen-coder
+  namespace: open-model-fleet
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: qwen-coder
+  minReplicas: 1
+  maxReplicas: 2
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 75
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: qwen-math
+  namespace: open-model-fleet
+  labels:
+    app.kubernetes.io/name: qwen-math
+    app.kubernetes.io/component: expert-model
+    app.kubernetes.io/part-of: edge-expert-fleet
+  annotations: {}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: qwen-math
+  template:
+    metadata:
+      labels:
+        app: qwen-math
+        app.kubernetes.io/name: qwen-math
+        app.kubernetes.io/component: expert-model
+        app.kubernetes.io/part-of: edge-expert-fleet
+    spec:
+      containers:
+      - name: qwen-math
+        image: ghcr.io/ggml-org/llama.cpp:server
+        ports:
+        - containerPort: 8080
+        resources:
+          requests:
+            cpu: '2'
+            memory: 5Gi
+          limits:
+            cpu: '6'
+            memory: 10Gi
+        env: []
+        args:
+        - -m
+        - /models/qwen2.5-math-1.5b-instruct-q4_k_m.gguf
+        - --host
+        - 0.0.0.0
+        - --port
+        - '8080'
+        - -c
+        - '16384'
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+        volumeMounts:
+        - name: model-cache
+          mountPath: /models
+          readOnly: false
+      volumes:
+      - name: model-cache
+        persistentVolumeClaim:
+          claimName: model-cache
+      nodeSelector:
+        node-role.kubernetes.io/edge: 'true'
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: qwen-math
+  namespace: open-model-fleet
+spec:
+  type: ClusterIP
+  selector:
+    app: qwen-math
+  ports:
+  - name: chat
+    port: 8080
+    targetPort: 8080
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: qwen-math
+  namespace: open-model-fleet
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: qwen-math
+  minReplicas: 1
+  maxReplicas: 2
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 75
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bge-embed
+  namespace: open-model-fleet
+  labels:
+    app.kubernetes.io/name: bge-embed
+    app.kubernetes.io/component: expert-model
+    app.kubernetes.io/part-of: edge-expert-fleet
+  annotations: {}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: bge-embed
+  template:
+    metadata:
+      labels:
+        app: bge-embed
+        app.kubernetes.io/name: bge-embed
+        app.kubernetes.io/component: expert-model
+        app.kubernetes.io/part-of: edge-expert-fleet
+    spec:
+      containers:
+      - name: bge-embed
+        image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.9
+        ports:
+        - containerPort: 80
+        resources:
+          requests:
+            cpu: '1'
+            memory: 2Gi
+          limits:
+            cpu: '2'
+            memory: 4Gi
+        env: []
+        args:
+        - --model-id
+        - BAAI/bge-small-en-v1.5
+        - --port
+        - '80'
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 80
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 80
+        volumeMounts:
+        - name: hf-cache
+          mountPath: /data
+          readOnly: false
+      volumes:
+      - name: hf-cache
+        persistentVolumeClaim:
+          claimName: hf-cache
+      nodeSelector:
+        node-role.kubernetes.io/edge: 'true'
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: bge-embed
+  namespace: open-model-fleet
+spec:
+  type: ClusterIP
+  selector:
+    app: bge-embed
+  ports:
+  - name: embedding
+    port: 80
+    targetPort: 80
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: bge-embed
+  namespace: open-model-fleet
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: bge-embed
+  minReplicas: 1
+  maxReplicas: 2
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70

@@ -1,0 +1,3 @@
+[console_scripts]
+multimodel-agent = multimodel_agent.cli:main
+multimodel-runtime = multimodel_runtime.cli:main

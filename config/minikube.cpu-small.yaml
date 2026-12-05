@@ -1,0 +1,200 @@
+api_version: runtime.multimodel.dev/v1alpha1
+kind: FleetConfig
+fleet:
+  name: minikube-cpu-small-fleet
+  namespace: minikube-open-models
+  routing:
+    default_skill: general_chat
+    weights:
+      specialization: 0.42
+      capability: 0.22
+      latency: 0.15
+      context: 0.08
+      efficiency: 0.1
+      health: 0.03
+  runtime:
+    enabled: true
+    deployment_name: router-runtime
+    service_name: router-runtime
+    container_image: multimodel-agent-runtime:local
+    replicas: 1
+    port: 9000
+    config_mount_path: /app/config
+    resources:
+      requests:
+        cpu: 100m
+        memory: 192Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+skills:
+  - id: general_chat
+    description: General assistance, summarization, triage, and structured answers.
+    task_types: [chat]
+    required_capabilities: [chat]
+    preferred_models: [qwen-general-cpu]
+    keywords:
+      - summarize
+      - explain
+      - plan
+      - rewrite
+      - ticket
+      - incident
+      - outline
+    latency_slo_ms: 2200
+    default_max_output_tokens: 512
+    min_context_tokens: 2048
+    default: true
+  - id: code_generation
+    description: Code writing, debugging, review, and patch generation.
+    task_types: [chat]
+    required_capabilities: [chat, code]
+    preferred_models: [qwen-coder-cpu]
+    keywords:
+      - python
+      - bug
+      - refactor
+      - stack trace
+      - sql
+      - endpoint
+      - unit test
+      - api
+    latency_slo_ms: 3200
+    default_max_output_tokens: 900
+    min_context_tokens: 4096
+  - id: math_solver
+    description: Math, analytics, formulas, and symbolic reasoning.
+    task_types: [chat]
+    required_capabilities: [chat, math]
+    preferred_models: [qwen-math-cpu]
+    keywords:
+      - equation
+      - solve
+      - derivative
+      - matrix
+      - proof
+      - optimize
+      - regression
+    latency_slo_ms: 3500
+    default_max_output_tokens: 900
+    min_context_tokens: 4096
+  - id: retrieval
+    description: CPU-friendly embeddings for semantic search and agent memory.
+    task_types: [embedding]
+    required_capabilities: [embedding, retrieval]
+    preferred_models: [bge-small-cpu]
+    keywords:
+      - embedding
+      - vector
+      - semantic
+      - recall
+      - retrieve
+      - search
+    latency_slo_ms: 700
+    default_max_output_tokens: 0
+    min_context_tokens: 256
+models:
+  - id: qwen-general-cpu
+    display_name: Qwen3 0.6B GGUF
+    description: Small CPU-first generalist for chat, summaries, and routing fallback.
+    backend: llama_cpp
+    mode: chat
+    container_image: ghcr.io/ggml-org/llama.cpp:server
+    artifact_uri: /models/qwen3-0.6b-q4_k_m.gguf
+    capabilities: [chat, json, summarize]
+    skills: [general_chat]
+    context_tokens: 8192
+    max_output_tokens: 768
+    estimated_latency_ms_per_1k: 650
+    estimated_memory_gb: 1.4
+    quantization: q4_k_m
+    service_port: 8080
+    resources:
+      requests:
+        cpu: "1"
+        memory: 1536Mi
+      limits:
+        cpu: "2"
+        memory: 2560Mi
+    mounts:
+      - name: model-store
+        host_path: /var/lib/minikube-models
+        mount_path: /models
+  - id: qwen-coder-cpu
+    display_name: Qwen2.5-Coder 1.5B Instruct GGUF
+    description: CPU-sized code specialist for patching, review, and tool-aware answers.
+    backend: llama_cpp
+    mode: chat
+    container_image: ghcr.io/ggml-org/llama.cpp:server
+    artifact_uri: /models/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf
+    capabilities: [chat, code, json]
+    skills: [code_generation]
+    context_tokens: 16384
+    max_output_tokens: 1024
+    estimated_latency_ms_per_1k: 900
+    estimated_memory_gb: 3.2
+    quantization: q4_k_m
+    service_port: 8080
+    resources:
+      requests:
+        cpu: "2"
+        memory: 3Gi
+      limits:
+        cpu: "4"
+        memory: 5Gi
+    mounts:
+      - name: model-store
+        host_path: /var/lib/minikube-models
+        mount_path: /models
+  - id: qwen-math-cpu
+    display_name: Qwen2.5-Math 1.5B Instruct GGUF
+    description: CPU-sized math expert for equations, analytics, and numeric reasoning.
+    backend: llama_cpp
+    mode: chat
+    container_image: ghcr.io/ggml-org/llama.cpp:server
+    artifact_uri: /models/qwen2.5-math-1.5b-instruct-q4_k_m.gguf
+    capabilities: [chat, math, reasoning, json]
+    skills: [math_solver]
+    context_tokens: 16384
+    max_output_tokens: 1024
+    estimated_latency_ms_per_1k: 960
+    estimated_memory_gb: 3.2
+    quantization: q4_k_m
+    service_port: 8080
+    resources:
+      requests:
+        cpu: "2"
+        memory: 3Gi
+      limits:
+        cpu: "4"
+        memory: 5Gi
+    mounts:
+      - name: model-store
+        host_path: /var/lib/minikube-models
+        mount_path: /models
+  - id: bge-small-cpu
+    display_name: BGE Small EN v1.5
+    description: Small English-only embedder for CPU retrieval pipelines.
+    backend: tei
+    mode: embedding
+    container_image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.9
+    model_id: BAAI/bge-small-en-v1.5
+    capabilities: [embedding, retrieval]
+    skills: [retrieval]
+    context_tokens: 512
+    max_output_tokens: 0
+    estimated_latency_ms_per_1k: 100
+    estimated_memory_gb: 0.7
+    service_port: 80
+    resources:
+      requests:
+        cpu: 500m
+        memory: 768Mi
+      limits:
+        cpu: "1"
+        memory: 1536Mi
+    mounts:
+      - name: hf-cache
+        host_path: /var/lib/minikube-hf-cache
+        mount_path: /data
+

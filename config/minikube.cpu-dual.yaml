@@ -1,0 +1,119 @@
+api_version: runtime.multimodel.dev/v1alpha1
+kind: FleetConfig
+fleet:
+  name: minikube-cpu-dual-fleet
+  namespace: minikube-open-models-dual
+  routing:
+    default_skill: general_chat
+    weights:
+      specialization: 0.44
+      capability: 0.24
+      latency: 0.14
+      context: 0.08
+      efficiency: 0.08
+      health: 0.02
+  runtime:
+    enabled: true
+    deployment_name: router-runtime
+    service_name: router-runtime
+    container_image: multimodel-agent-runtime:local
+    replicas: 1
+    port: 9000
+    config_mount_path: /app/config
+    resources:
+      requests:
+        cpu: 100m
+        memory: 192Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+skills:
+  - id: general_chat
+    description: General assistance, summarization, plans, and explanations.
+    task_types: [chat]
+    required_capabilities: [chat]
+    preferred_models: [qwen-general-cpu]
+    keywords:
+      - summarize
+      - explain
+      - plan
+      - rewrite
+      - outline
+      - incident
+      - ticket
+    latency_slo_ms: 2000
+    default_max_output_tokens: 512
+    min_context_tokens: 2048
+    default: true
+  - id: code_generation
+    description: Code writing, debugging, refactoring, and review.
+    task_types: [chat]
+    required_capabilities: [chat, code]
+    preferred_models: [qwen-coder-cpu]
+    keywords:
+      - python
+      - bug
+      - refactor
+      - stack trace
+      - endpoint
+      - unit test
+      - sql
+      - api
+    latency_slo_ms: 3200
+    default_max_output_tokens: 900
+    min_context_tokens: 4096
+models:
+  - id: qwen-general-cpu
+    display_name: SmolLM2 360M Instruct GGUF
+    description: Tiny CPU-first generalist for summaries, triage, and fallback chat.
+    backend: llama_cpp
+    mode: chat
+    container_image: ghcr.io/ggml-org/llama.cpp:server
+    artifact_uri: /models/SmolLM2-360M-Instruct-Q4_K_M.gguf
+    capabilities: [chat, json, summarize]
+    skills: [general_chat]
+    context_tokens: 8192
+    deployment_strategy: Recreate
+    max_output_tokens: 512
+    estimated_latency_ms_per_1k: 400
+    estimated_memory_gb: 0.6
+    quantization: q4_k_m
+    service_port: 8080
+    resources:
+      requests:
+        cpu: 250m
+        memory: 512Mi
+      limits:
+        cpu: "1"
+        memory: 1024Mi
+    mounts:
+      - name: model-store
+        host_path: /var/lib/minikube-models
+        mount_path: /models
+  - id: qwen-coder-cpu
+    display_name: Qwen2.5-Coder 1.5B Instruct GGUF
+    description: CPU-sized code specialist for patches, reviews, and debugging.
+    backend: llama_cpp
+    mode: chat
+    container_image: ghcr.io/ggml-org/llama.cpp:server
+    artifact_uri: /models/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf
+    capabilities: [chat, code, json]
+    skills: [code_generation]
+    context_tokens: 16384
+    deployment_strategy: Recreate
+    max_output_tokens: 1024
+    estimated_latency_ms_per_1k: 900
+    estimated_memory_gb: 3.2
+    quantization: q4_k_m
+    service_port: 8080
+    resources:
+      requests:
+        cpu: 500m
+        memory: 1536Mi
+      limits:
+        cpu: "2"
+        memory: 3584Mi
+    mounts:
+      - name: model-store
+        host_path: /var/lib/minikube-models
+        mount_path: /models
